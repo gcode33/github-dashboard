@@ -1,5 +1,48 @@
 import { getOctokit } from '../lib/octokit';
 import { cached } from '../lib/cache';
+import languageColors from '../lib/language-colors.json' with { type: 'json' };
+
+function staleness(updatedAt: string): 'fresh' | 'aging' | 'stale' {
+  const days = (Date.now() - new Date(updatedAt).getTime()) / (1000 * 60 * 60 * 24);
+  if (days < 2) return 'fresh';
+  if (days < 7) return 'aging';
+  return 'stale';
+}
+
+// Shared CI fetcher — used by both getCIStatuses and getFocusData
+async function fetchCIStatuses(userId: string) {
+  const octokit = await getOctokit(userId);
+
+  const { data: repos } = await octokit.rest.repos.listForAuthenticatedUser({
+    sort: 'pushed',
+    per_page: 10,
+    affiliation: 'owner,collaborator,organization_member'
+  });
+
+  const statuses = await Promise.all(
+    repos.map(async (repo) => {
+      try {
+        const { data: runs } = await octokit.rest.actions.listWorkflowRunsForRepo({
+          owner: repo.owner.login,
+          repo: repo.name,
+          per_page: 1
+        });
+        return {
+          repo: repo.full_name,
+          repoUrl: repo.html_url,
+          status: runs.workflow_runs[0]?.conclusion ?? 'no runs',
+          runUrl: runs.workflow_runs[0]?.html_url ?? null,
+          branch: runs.workflow_runs[0]?.head_branch ?? null,
+          updatedAt: runs.workflow_runs[0]?.updated_at ?? null
+        };
+      } catch {
+        return null;
+      }
+    })
+  );
+
+  return statuses.filter(Boolean);
+}
 
 export async function getOpenPRs(userId: string, username: string) {
   return cached(`prs:${userId}`, async () => {
@@ -18,9 +61,12 @@ export async function getOpenPRs(userId: string, username: string) {
       })
     ]);
 
+    const addStaleness = (items: any[]) =>
+      items.map(item => ({ ...item, staleness: staleness(item.updated_at) }));
+
     return {
-      authored: authored.data.items,
-      reviewRequested: reviewRequested.data.items
+      authored: addStaleness(authored.data.items),
+      reviewRequested: addStaleness(reviewRequested.data.items)
     };
   });
 }
@@ -36,47 +82,12 @@ export async function getAssignedIssues(userId: string) {
       per_page: 30
     });
 
-    // GitHub's issues endpoint returns PRs too — filter them out
     return data.filter(item => !item.pull_request);
   });
 }
 
 export async function getCIStatuses(userId: string) {
-  return cached(`ci:${userId}`, async () => {
-    const octokit = await getOctokit(userId);
-
-    const { data: repos } = await octokit.rest.repos.listForAuthenticatedUser({
-      sort: 'pushed',
-      per_page: 10,
-      affiliation: 'owner'
-    });
-
-    // Fetch latest workflow run for each repo in parallel
-    const statuses = await Promise.all(
-      repos.map(async (repo) => {
-        try {
-          const { data: runs } = await octokit.rest.actions.listWorkflowRunsForRepo({
-            owner: repo.owner.login,
-            repo: repo.name,
-            per_page: 1
-          });
-          return {
-            repo: repo.full_name,
-            repoUrl: repo.html_url,
-            status: runs.workflow_runs[0]?.conclusion ?? 'no runs',
-            runUrl: runs.workflow_runs[0]?.html_url ?? null,
-            branch: runs.workflow_runs[0]?.head_branch ?? null,
-            updatedAt: runs.workflow_runs[0]?.updated_at ?? null
-          };
-        } catch {
-          // Some repos have Actions disabled — skip them gracefully
-          return null;
-        }
-      })
-    );
-
-    return statuses.filter(Boolean);
-  });
+  return cached(`ci:${userId}`, () => fetchCIStatuses(userId));
 }
 
 export async function getRepoStats(userId: string) {
@@ -85,8 +96,8 @@ export async function getRepoStats(userId: string) {
 
     const { data } = await octokit.rest.repos.listForAuthenticatedUser({
       sort: 'pushed',
-      per_page: 8,
-      affiliation: 'owner'
+      per_page: 100,
+      affiliation: 'owner,collaborator,organization_member'
     });
 
     return data.map(repo => ({
@@ -99,4 +110,105 @@ export async function getRepoStats(userId: string) {
       isPrivate: repo.private
     }));
   });
+}
+
+export async function getFocusData(userId: string, username: string) {
+  return cached(`focus:${userId}`, async () => {
+    const octokit = await getOctokit(userId);
+
+    // Failing CI runs
+    const allCI = await fetchCIStatuses(userId);
+    const failingCI = allCI.filter((s: any) => s.status === 'failure');
+
+    // Stale PRs: authored + review-requested with updated_at >= 7 days ago
+    const [authored, reviewRequested] = await Promise.all([
+      octokit.rest.search.issuesAndPullRequests({
+        q: `is:pr is:open author:${username}`,
+        per_page: 20,
+        sort: 'updated'
+      }),
+      octokit.rest.search.issuesAndPullRequests({
+        q: `is:pr is:open review-requested:${username}`,
+        per_page: 20,
+        sort: 'updated'
+      })
+    ]);
+
+    const allPRs = [...authored.data.items, ...reviewRequested.data.items];
+    const stalePRs = allPRs
+      .filter((pr: any) => staleness(pr.updated_at) === 'stale')
+      .map((pr: any) => ({ ...pr, staleness: 'stale' as const }));
+
+    // De-duplicate PRs that appear in both searches
+    const seen = new Set<number>();
+    const uniqueStalePRs = stalePRs.filter((pr: any) => {
+      if (seen.has(pr.id)) return false;
+      seen.add(pr.id);
+      return true;
+    });
+
+    return { failingCI, stalePRs: uniqueStalePRs };
+  });
+}
+
+export async function getLanguages(userId: string) {
+  return cached(`languages:${userId}`, async () => {
+    const repos = await getRepoStats(userId);
+    const colorMap: Record<string, string> = languageColors;
+
+    // Count repos per language
+    const counts: Record<string, number> = {};
+    for (const repo of repos) {
+      const lang = repo.language ?? 'Unknown';
+      counts[lang] = (counts[lang] || 0) + 1;
+    }
+
+    const total = repos.length;
+    const languages = Object.entries(counts)
+      .map(([name, count]) => ({
+        name,
+        color: colorMap[name] ?? '#8b8b8b',
+        count,
+        percentage: total > 0 ? Math.round((count / total) * 100) : 0
+      }))
+      .sort((a, b) => b.count - a.count);
+
+    return { languages, totalRepos: total };
+  });
+}
+
+export async function getActivity(userId: string, username: string) {
+  return cached(`activity:${userId}`, async () => {
+    const octokit = await getOctokit(userId);
+    const to = new Date();
+    const from = new Date();
+    from.setFullYear(from.getFullYear() - 1);
+
+    const query = `
+      query($username: String!, $from: DateTime!, $to: DateTime!) {
+        user(login: $username) {
+          contributionsCollection(from: $from, to: $to) {
+            contributionCalendar {
+              totalContributions
+              weeks {
+                contributionDays {
+                  date
+                  contributionCount
+                  color
+                }
+              }
+            }
+          }
+        }
+      }
+    `;
+
+    const result: any = await octokit.graphql(query, {
+      username,
+      from: from.toISOString(),
+      to: to.toISOString()
+    });
+
+    return result.user.contributionsCollection.contributionCalendar;
+  }, 600); // 10-minute TTL — contribution data changes slowly
 }

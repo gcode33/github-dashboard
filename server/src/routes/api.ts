@@ -5,7 +5,10 @@ import {
   getOpenPRs,
   getAssignedIssues,
   getCIStatuses,
-  getRepoStats
+  getRepoStats,
+  getFocusData,
+  getLanguages,
+  getActivity
 } from '../services/github';
 
 const router = Router();
@@ -53,6 +56,36 @@ router.get('/api/repos', async (req, res) => {
   }
 });
 
+router.get('/api/focus', async (req, res) => {
+  try {
+    const user = req.user as any;
+    const data = await getFocusData(user.id, user.username);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch focus data' });
+  }
+});
+
+router.get('/api/languages', async (req, res) => {
+  try {
+    const user = req.user as any;
+    const data = await getLanguages(user.id);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch languages' });
+  }
+});
+
+router.get('/api/activity', async (req, res) => {
+  try {
+    const user = req.user as any;
+    const data = await getActivity(user.id, user.username);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch activity' });
+  }
+});
+
 // Manual cache bust — hit this if you want fresh data immediately
 router.post('/api/refresh', (req, res) => {
   const user = req.user as any;
@@ -60,6 +93,9 @@ router.post('/api/refresh', (req, res) => {
   cache.del(`issues:${user.id}`);
   cache.del(`ci:${user.id}`);
   cache.del(`repos:${user.id}`);
+  cache.del(`focus:${user.id}`);
+  cache.del(`languages:${user.id}`);
+  cache.del(`activity:${user.id}`);
   res.json({ ok: true });
 });
 
