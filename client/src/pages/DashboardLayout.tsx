@@ -5,6 +5,7 @@ import { api } from '../lib/api'
 import type { User, PullRequest, Issue, Repo } from '../types'
 import CommandPalette from '../components/CommandPalette'
 import NotificationsPanel from '../components/NotificationsPanel'
+import RateLimitMonitor from '../components/RateLimitMonitor'
 
 interface Props { user: User }
 
@@ -170,6 +171,9 @@ export default function DashboardLayout({ user }: Props) {
             Logout
           </button>
         </div>
+
+        {/* Rate limit */}
+        <RateLimitMonitor />
       </aside>
 
       {/* Bottom nav — mobile */}

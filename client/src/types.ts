@@ -35,6 +35,7 @@ export interface CIStatus {
   runUrl: string | null
   branch: string | null
   updatedAt: string | null
+  recentRuns?: { conclusion: string; id: number }[]
 }
 
 export interface Repo {
@@ -91,4 +92,32 @@ export interface Notification {
 
 export interface ReviewQueuePR extends PullRequest {
   waitingDays: number
+}
+
+export interface RateLimit {
+  remaining: number
+  limit: number
+  reset: number
+}
+
+export interface Release {
+  repo: string
+  repoUrl: string
+  tag: string
+  name: string
+  publishedAt: string
+  url: string
+}
+
+export interface ReviewAnalytics {
+  reviewedThisMonth: number
+  mergedThisMonth: number
+}
+
+export interface PinnedItem {
+  type: 'pr' | 'issue' | 'repo'
+  id: string
+  title: string
+  url: string
+  subtitle: string
 }

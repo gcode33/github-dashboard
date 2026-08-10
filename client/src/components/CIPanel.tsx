@@ -79,6 +79,23 @@ export default function CIPanel({ data, isLoading, isError }: Props) {
                     </div>
                   )}
                 </div>
+                {/* Sparkline — last 5 runs */}
+                {item.recentRuns && item.recentRuns.length > 1 && (
+                  <div className="flex items-center gap-0.5 flex-shrink-0 mr-2">
+                    {item.recentRuns.map((run, ri) => (
+                      <div
+                        key={ri}
+                        className={`w-2 h-2 rounded-full ${
+                          run.conclusion === 'success' ? 'bg-success' :
+                          run.conclusion === 'failure' ? 'bg-danger' :
+                          run.conclusion === 'cancelled' ? 'bg-text-tertiary' :
+                          'bg-text-tertiary/30'
+                        }`}
+                        title={`Run #${item.recentRuns!.length - ri}: ${run.conclusion}`}
+                      />
+                    ))}
+                  </div>
+                )}
                 <span className={`text-xs px-2 py-1 rounded-full border ${config.badge} flex-shrink-0`}>
                   {item.status}
                 </span>

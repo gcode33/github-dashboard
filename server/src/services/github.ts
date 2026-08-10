@@ -25,15 +25,20 @@ async function fetchCIStatuses(userId: string) {
         const { data: runs } = await octokit.rest.actions.listWorkflowRunsForRepo({
           owner: repo.owner.login,
           repo: repo.name,
-          per_page: 1
+          per_page: 5
         });
+        const recentRuns = runs.workflow_runs.slice(0, 5).map(r => ({
+          conclusion: r.conclusion ?? 'pending',
+          id: r.id,
+        }));
         return {
           repo: repo.full_name,
           repoUrl: repo.html_url,
           status: runs.workflow_runs[0]?.conclusion ?? 'no runs',
           runUrl: runs.workflow_runs[0]?.html_url ?? null,
           branch: runs.workflow_runs[0]?.head_branch ?? null,
-          updatedAt: runs.workflow_runs[0]?.updated_at ?? null
+          updatedAt: runs.workflow_runs[0]?.updated_at ?? null,
+          recentRuns,
         };
       } catch {
         return null;
@@ -247,4 +252,47 @@ export async function getReviewQueue(userId: string, username: string) {
       waitingDays: Math.floor((Date.now() - new Date(item.created_at).getTime()) / (1000 * 60 * 60 * 24)),
     }));
   });
+}
+
+export async function getRateLimit(userId: string) {
+  return cached(`rate-limit:${userId}`, async () => {
+    const octokit = await getOctokit(userId);
+    const { data } = await octokit.rest.rateLimit.get();
+    return {
+      remaining: data.rate.remaining,
+      limit: data.rate.limit,
+      reset: data.rate.reset,
+    };
+  }, 30);
+}
+
+export async function getReleases(userId: string) {
+  return cached(`releases:${userId}`, async () => {
+    const repos = await getRepoStats(userId);
+    const octokit = await getOctokit(userId);
+    const releases = await Promise.all(
+      repos.slice(0, 10).map(async (repo) => {
+        try {
+          const [owner, name] = repo.name.split('/');
+          const { data } = await octokit.rest.repos.listReleases({ owner: owner!, repo: name!, per_page: 1 });
+          if (data.length === 0) return null;
+          const r = data[0]!;
+          return { repo: repo.name, repoUrl: repo.url, tag: r.tag_name, name: r.name ?? r.tag_name, publishedAt: r.published_at, url: r.html_url };
+        } catch { return null; }
+      })
+    );
+    return releases.filter(Boolean).sort((a: any, b: any) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()).slice(0, 10);
+  });
+}
+
+export async function getReviewAnalytics(userId: string, username: string) {
+  return cached(`review-analytics:${userId}`, async () => {
+    const octokit = await getOctokit(userId);
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    const dateStr = thirtyDaysAgo.toISOString().split('T')[0];
+    const { data: reviewed } = await octokit.rest.search.issuesAndPullRequests({ q: `is:pr reviewed-by:${username} updated:>=${dateStr}`, per_page: 1 });
+    const { data: closedPRs } = await octokit.rest.search.issuesAndPullRequests({ q: `is:pr is:merged author:${username} closed:>=${dateStr}`, per_page: 1 });
+    return { reviewedThisMonth: reviewed.total_count, mergedThisMonth: closedPRs.total_count };
+  }, 300);
 }

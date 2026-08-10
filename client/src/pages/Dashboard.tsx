@@ -9,6 +9,8 @@ import PRsPanel from '../components/PRsPanel'
 import IssuesPanel from '../components/IssuesPanel'
 import CIPanel from '../components/CIPanel'
 import ReposPanel from '../components/ReposPanel'
+import ReleaseFeed from '../components/ReleaseFeed'
+import ReviewAnalyticsPanel from '../components/ReviewAnalyticsPanel'
 
 function countOpenPRs(data: { authored: PullRequest[]; reviewRequested: PullRequest[] } | undefined) {
   if (!data) return 0
@@ -105,6 +107,9 @@ export default function DashboardPage() {
           </div>
         </div>
       )}
+
+      <ReviewAnalyticsPanel />
+      <ReleaseFeed />
 
       <ActivityHeatmap data={activity.data} isLoading={activity.isLoading} isError={activity.isError} />
 
