@@ -1,22 +1,14 @@
 import { formatDistanceToNow } from 'date-fns'
+import type { Repo } from '../types'
 
-interface Repo {
-  name: string
-  url: string
-  stars: number
-  forks: number
-  language: string | null
-  pushedAt: string | null
-  isPrivate: boolean
-}
+interface Props { data: Repo[] | undefined; isLoading: boolean; isError?: boolean }
 
-interface Props { data: Repo[] | undefined; isLoading: boolean }
-
-export default function ReposPanel({ data, isLoading }: Props) {
+export default function ReposPanel({ data, isLoading, isError }: Props) {
   return (
     <div className="bg-gray-900 rounded-xl border border-gray-800 p-5">
       <h2 className="text-sm font-semibold text-gray-300 mb-4">Recent Repos</h2>
       {isLoading && <div className="text-gray-500 text-sm">Loading...</div>}
+      {isError && <div className="text-red-400 text-sm">Failed to load repos</div>}
       {data && (
         <div className="space-y-2">
           {data.map((repo, i) => (

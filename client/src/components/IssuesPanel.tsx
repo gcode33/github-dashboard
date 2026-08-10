@@ -1,22 +1,14 @@
 import { formatDistanceToNow } from 'date-fns'
+import type { Issue } from '../types'
 
-interface Issue {
-  id: number
-  title: string
-  html_url: string
-  repository_url: string
-  created_at: string
-  updated_at: string
-  labels: { name: string; color: string }[]
-}
+interface Props { data: Issue[] | undefined; isLoading: boolean; isError?: boolean }
 
-interface Props { data: Issue[] | undefined; isLoading: boolean }
-
-export default function IssuesPanel({ data, isLoading }: Props) {
+export default function IssuesPanel({ data, isLoading, isError }: Props) {
   return (
     <div className="bg-gray-900 rounded-xl border border-gray-800 p-5">
       <h2 className="text-sm font-semibold text-gray-300 mb-4">Assigned Issues</h2>
       {isLoading && <div className="text-gray-500 text-sm">Loading...</div>}
+      {isError && <div className="text-red-400 text-sm">Failed to load issues</div>}
       {data && data.length === 0 && <div className="text-gray-500 text-sm">No assigned issues</div>}
       {data && (
         <div className="space-y-2">

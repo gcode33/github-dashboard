@@ -15,6 +15,7 @@ export interface PullRequest {
   updated_at: string
   labels: { name: string; color: string }[]
   user: { login: string; avatar_url: string }
+  staleness?: 'fresh' | 'aging' | 'stale'
 }
 
 export interface Issue {
@@ -44,4 +45,36 @@ export interface Repo {
   language: string | null
   pushedAt: string | null
   isPrivate: boolean
+}
+
+export interface LanguageStat {
+  name: string
+  color: string
+  count: number
+  percentage: number
+}
+
+export interface LanguagesData {
+  languages: LanguageStat[]
+  totalRepos: number
+}
+
+export interface ContributionDay {
+  date: string
+  contributionCount: number
+  color: string
+}
+
+export interface ContributionWeek {
+  contributionDays: ContributionDay[]
+}
+
+export interface ActivityData {
+  totalContributions: number
+  weeks: ContributionWeek[]
+}
+
+export interface FocusData {
+  failingCI: CIStatus[]
+  stalePRs: PullRequest[]
 }

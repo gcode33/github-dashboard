@@ -1,0 +1,7 @@
+{
+  "name": "github-dashboard",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --dir server dev & pnpm --dir client dev & wait"
+  }
+}
