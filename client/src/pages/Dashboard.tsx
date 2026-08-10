@@ -11,6 +11,7 @@ import CIPanel from '../components/CIPanel'
 import ReposPanel from '../components/ReposPanel'
 import ReleaseFeed from '../components/ReleaseFeed'
 import ReviewAnalyticsPanel from '../components/ReviewAnalyticsPanel'
+import ContributionInsights from '../components/ContributionInsights'
 
 function countOpenPRs(data: { authored: PullRequest[]; reviewRequested: PullRequest[] } | undefined) {
   if (!data) return 0
@@ -110,6 +111,7 @@ export default function DashboardPage() {
 
       <ReviewAnalyticsPanel />
       <ReleaseFeed />
+      <ContributionInsights />
 
       <ActivityHeatmap data={activity.data} isLoading={activity.isLoading} isError={activity.isError} />
 

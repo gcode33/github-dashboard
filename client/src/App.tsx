@@ -5,6 +5,7 @@ import type { User } from './types'
 import DashboardLayout from './pages/DashboardLayout'
 import DashboardPage from './pages/Dashboard'
 import FocusPage from './pages/FocusPage'
+import TeamPage from './pages/TeamPage'
 import Login from './pages/Login'
 
 function App() {
@@ -28,6 +29,7 @@ function App() {
       <Route element={user ? <DashboardLayout user={user} /> : <Navigate to="/login" />}>
         <Route path="/" element={<DashboardPage />} />
         <Route path="/focus" element={<FocusPage />} />
+        <Route path="/team" element={<TeamPage />} />
       </Route>
       <Route path="*" element={<Navigate to={user ? "/" : "/login"} />} />
     </Routes>
