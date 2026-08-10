@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import apiRoutes from './routes/api';
+import shareRoutes from './routes/share';
 import express from 'express';
 import session from 'express-session';
 import cors from 'cors';
@@ -34,6 +35,7 @@ app.use(passport.session());
 app.use(authRoutes);
 
 app.use(apiRoutes);
+app.use(shareRoutes);
 
 // Basic health-check / root route so browser requests to `/` show a helpful response
 app.get('/', (_req, res) => {

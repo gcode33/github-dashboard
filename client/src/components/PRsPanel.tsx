@@ -1,6 +1,7 @@
 import { formatDistanceToNow } from 'date-fns'
 import type { PullRequest } from '../types'
 import { SkeletonRow } from './Skeleton'
+import { PinButton } from './PinnedSection'
 
 interface Props { data: { authored: PullRequest[]; reviewRequested: PullRequest[] } | undefined; isLoading: boolean; isError?: boolean }
 
@@ -32,8 +33,9 @@ function PRCard({ pr }: { pr: PullRequest }) {
         <div className="text-sm font-medium text-text-primary leading-snug group-hover:text-info transition-colors">
           {pr.title}
         </div>
-        <div className="text-xs text-text-tertiary mt-1">
+        <div className="text-xs text-text-tertiary mt-1 flex items-center gap-2">
           {formatDistanceToNow(new Date(pr.updated_at))} ago
+          <PinButton id={`pr-${pr.id}`} type="pr" title={pr.title} url={pr.html_url} subtitle={repo} />
         </div>
       </div>
     </a>
