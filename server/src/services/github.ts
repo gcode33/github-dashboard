@@ -212,3 +212,39 @@ export async function getActivity(userId: string, username: string) {
     return result.user.contributionsCollection.contributionCalendar;
   }, 600); // 10-minute TTL — contribution data changes slowly
 }
+
+export async function getNotifications(userId: string) {
+  return cached(`notifications:${userId}`, async () => {
+    const octokit = await getOctokit(userId);
+    const { data } = await octokit.rest.activity.listNotificationsForAuthenticatedUser({
+      all: false,
+      per_page: 20,
+    });
+    return data.map(n => ({
+      id: n.id,
+      subject: n.subject,
+      reason: n.reason,
+      repository: n.repository?.full_name ?? null,
+      updatedAt: n.updated_at,
+      unread: n.unread,
+      url: n.subject.url?.replace('api.github.com/repos', 'github.com').replace('/pulls/', '/pull/').replace('/issues/', '/issues/') ?? null,
+    }));
+  }, 60); // 1-minute TTL — notifications change frequently
+}
+
+export async function getReviewQueue(userId: string, username: string) {
+  return cached(`review-queue:${userId}`, async () => {
+    const octokit = await getOctokit(userId);
+    const { data } = await octokit.rest.search.issuesAndPullRequests({
+      q: `is:pr is:open review-requested:${username}`,
+      per_page: 20,
+      sort: 'created',
+      order: 'asc',
+    });
+    return data.items.map((item: any) => ({
+      ...item,
+      staleness: staleness(item.updated_at),
+      waitingDays: Math.floor((Date.now() - new Date(item.created_at).getTime()) / (1000 * 60 * 60 * 24)),
+    }));
+  });
+}

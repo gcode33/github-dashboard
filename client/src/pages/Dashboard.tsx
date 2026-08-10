@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
+import { formatDistanceToNow } from 'date-fns'
 import { api } from '../lib/api'
-import type { PullRequest, CIStatus, Repo, LanguagesData, ActivityData } from '../types'
+import type { PullRequest, CIStatus, Repo, LanguagesData, ActivityData, ReviewQueuePR } from '../types'
 import StatRow from '../components/StatRow'
 import LanguageBar from '../components/LanguageBar'
 import ActivityHeatmap from '../components/ActivityHeatmap'
@@ -22,6 +23,35 @@ function countCIFailures(data: CIStatus[] | undefined) {
 function countLanguages(data: LanguagesData | undefined) {
   if (!data) return 0
   return data.languages.length
+}
+
+function ReviewQueueCard({ pr }: { pr: ReviewQueuePR }) {
+  const urgency = pr.waitingDays > 3 ? 'text-danger' : pr.waitingDays > 1 ? 'text-warning' : 'text-success'
+  const repo = pr.repository_url.split('/').slice(-2).join('/')
+
+  return (
+    <a
+      href={pr.html_url}
+      target="_blank"
+      rel="noreferrer"
+      className="flex items-start gap-3 p-3 rounded-lg border border-border-default hover:border-border-default/80 hover:bg-bg-card-hover transition-colors duration-150 group"
+    >
+      <div className={`w-3 h-3 rounded-full flex-shrink-0 mt-0.5 ${urgency === 'text-danger' ? 'bg-danger' : urgency === 'text-warning' ? 'bg-warning' : 'bg-success'}`} />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2 mb-0.5">
+          <span className="text-xs text-text-tertiary px-1.5 py-0.5 rounded bg-bg-card-hover border border-border-default font-mono">
+            {repo}
+          </span>
+        </div>
+        <div className="text-sm font-medium text-text-primary leading-snug group-hover:text-info transition-colors">
+          {pr.title}
+        </div>
+      </div>
+      <div className={`text-xs flex-shrink-0 font-medium ${urgency} mt-0.5`}>
+        {pr.waitingDays === 0 ? 'today' : `${pr.waitingDays}d`}
+      </div>
+    </a>
+  )
 }
 
 export default function DashboardPage() {
@@ -49,6 +79,10 @@ export default function DashboardPage() {
     queryKey: ['activity'],
     queryFn: () => api.get('/api/activity').then(r => r.data),
   })
+  const reviewQueue = useQuery<ReviewQueuePR[]>({
+    queryKey: ['review-queue'],
+    queryFn: () => api.get('/api/review-queue').then(r => r.data),
+  })
 
   return (
     <div className="max-w-7xl mx-auto">
@@ -58,6 +92,19 @@ export default function DashboardPage() {
         ciFailures={countCIFailures(ci.data)}
         languages={countLanguages(languages.data)}
       />
+
+      {/* Review Queue */}
+      {!reviewQueue.isLoading && reviewQueue.data && reviewQueue.data.length > 0 && (
+        <div className="bg-bg-card border border-border-default rounded-xl p-5 mb-6 border-l-4 border-l-purple-accent">
+          <div className="flex items-baseline justify-between mb-4">
+            <h2 className="text-sm font-semibold text-text-primary">Review Queue</h2>
+            <span className="text-xs text-text-tertiary">{reviewQueue.data.length} waiting</span>
+          </div>
+          <div className="space-y-1.5">
+            {reviewQueue.data.slice(0, 5).map(pr => <ReviewQueueCard key={pr.id} pr={pr} />)}
+          </div>
+        </div>
+      )}
 
       <ActivityHeatmap data={activity.data} isLoading={activity.isLoading} isError={activity.isError} />
 

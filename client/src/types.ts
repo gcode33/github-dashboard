@@ -78,3 +78,17 @@ export interface FocusData {
   failingCI: CIStatus[]
   stalePRs: PullRequest[]
 }
+
+export interface Notification {
+  id: string
+  subject: { title: string; type: string; url: string | null }
+  reason: string
+  repository: string | null
+  updatedAt: string
+  unread: boolean
+  url: string | null
+}
+
+export interface ReviewQueuePR extends PullRequest {
+  waitingDays: number
+}

@@ -8,7 +8,9 @@ import {
   getRepoStats,
   getFocusData,
   getLanguages,
-  getActivity
+  getActivity,
+  getNotifications,
+  getReviewQueue
 } from '../services/github';
 
 const router = Router();
@@ -86,6 +88,26 @@ router.get('/api/activity', async (req, res) => {
   }
 });
 
+router.get('/api/notifications', async (req, res) => {
+  try {
+    const user = req.user as any;
+    const data = await getNotifications(user.id);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch notifications' });
+  }
+});
+
+router.get('/api/review-queue', async (req, res) => {
+  try {
+    const user = req.user as any;
+    const data = await getReviewQueue(user.id, user.username);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch review queue' });
+  }
+});
+
 // Manual cache bust — hit this if you want fresh data immediately
 router.post('/api/refresh', (req, res) => {
   const user = req.user as any;
@@ -96,6 +118,8 @@ router.post('/api/refresh', (req, res) => {
   cache.del(`focus:${user.id}`);
   cache.del(`languages:${user.id}`);
   cache.del(`activity:${user.id}`);
+  cache.del(`notifications:${user.id}`);
+  cache.del(`review-queue:${user.id}`);
   res.json({ ok: true });
 });
 
