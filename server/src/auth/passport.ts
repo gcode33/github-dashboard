@@ -1,12 +1,11 @@
 import passport from 'passport';
-import { Strategy as GitHubStrategy } from 'passport-github2';
+import { Strategy as GitHubStrategy } from 'passport-github';
 import { prisma } from '../lib/prisma.js';
 
 passport.use(new GitHubStrategy({
   clientID: process.env.GITHUB_CLIENT_ID!,
   clientSecret: process.env.GITHUB_CLIENT_SECRET!,
   callbackURL: '/auth/github/callback',
-  scope: ['repo', 'read:user', 'user:email']
 }, async (accessToken: string, _refreshToken: string, profile: any, done: any) => {
   try {
     const user = await prisma.user.upsert({
@@ -29,11 +28,11 @@ passport.use(new GitHubStrategy({
   }
 }));
 
-passport.serializeUser((user: any, done: (err: any, user?: any) => void) => {
+passport.serializeUser((user: any, done) => {
   done(null, user.id);
 });
 
-passport.deserializeUser(async (id: string, done: (err: any, user?: any) => void) => {
+passport.deserializeUser(async (id: string, done) => {
   try {
     const user = await prisma.user.findUnique({ where: { id } });
     done(null, user);

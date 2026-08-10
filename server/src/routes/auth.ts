@@ -5,7 +5,7 @@ const router = Router();
 
 // Step 1 of OAuth flow — redirects user to GitHub
 router.get('/auth/github',
-  passport.authenticate('github')
+  passport.authenticate('github', { scope: ['read:user', 'repo'] })
 );
 
 // Step 2 — GitHub redirects back here after user approves
