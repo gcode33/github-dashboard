@@ -12,6 +12,10 @@ import ReposPanel from '../components/ReposPanel'
 import ReleaseFeed from '../components/ReleaseFeed'
 import ReviewAnalyticsPanel from '../components/ReviewAnalyticsPanel'
 import ContributionInsights from '../components/ContributionInsights'
+import PinnedSection from '../components/PinnedSection'
+import CustomizePanel from '../components/CustomizePanel'
+import ShareButton, { StandupExport } from '../components/ShareButton'
+import { useLayout } from '../lib/useLayout'
 
 function countOpenPRs(data: { authored: PullRequest[]; reviewRequested: PullRequest[] } | undefined) {
   if (!data) return 0
@@ -87,8 +91,19 @@ export default function DashboardPage() {
     queryFn: () => api.get('/api/review-queue').then(r => r.data),
   })
 
+  const { config, toggle } = useLayout()
+
   return (
     <div className="max-w-7xl mx-auto">
+      {/* Actions row */}
+      <div className="flex items-center justify-end gap-1 mb-4">
+        <ShareButton />
+        <StandupExport />
+        <CustomizePanel config={config} onToggle={toggle} />
+      </div>
+
+      <PinnedSection />
+
       <StatRow
         openPRs={countOpenPRs(prs.data)}
         assignedIssues={issues.data?.length ?? 0}
@@ -97,7 +112,7 @@ export default function DashboardPage() {
       />
 
       {/* Review Queue */}
-      {!reviewQueue.isLoading && reviewQueue.data && reviewQueue.data.length > 0 && (
+      {config.showReviewQueue && !reviewQueue.isLoading && reviewQueue.data && reviewQueue.data.length > 0 && (
         <div className="bg-bg-card border border-border-default rounded-xl p-5 mb-6 border-l-4 border-l-purple-accent">
           <div className="flex items-baseline justify-between mb-4">
             <h2 className="text-sm font-semibold text-text-primary">Review Queue</h2>
@@ -109,24 +124,26 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <ReviewAnalyticsPanel />
-      <ReleaseFeed />
-      <ContributionInsights />
+      {config.showReviewAnalytics && <ReviewAnalyticsPanel />}
+      {config.showReleaseFeed && <ReleaseFeed />}
+      {config.showInsights && <ContributionInsights />}
 
-      <ActivityHeatmap data={activity.data} isLoading={activity.isLoading} isError={activity.isError} />
+      {config.showHeatmap && <ActivityHeatmap data={activity.data} isLoading={activity.isLoading} isError={activity.isError} />}
 
-      <LanguageBar
-        languages={languages.data?.languages ?? []}
-        totalRepos={languages.data?.totalRepos ?? 0}
-        isLoading={languages.isLoading}
-        isError={languages.isError}
-      />
+      {config.showLanguageBar && (
+        <LanguageBar
+          languages={languages.data?.languages ?? []}
+          totalRepos={languages.data?.totalRepos ?? 0}
+          isLoading={languages.isLoading}
+          isError={languages.isError}
+        />
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <PRsPanel data={prs.data} isLoading={prs.isLoading} isError={prs.isError} />
-        <IssuesPanel data={issues.data} isLoading={issues.isLoading} isError={issues.isError} />
-        <CIPanel data={ci.data} isLoading={ci.isLoading} isError={ci.isError} />
-        <ReposPanel data={repos.data} isLoading={repos.isLoading} isError={repos.isError} />
+        {config.showPRs && <PRsPanel data={prs.data} isLoading={prs.isLoading} isError={prs.isError} />}
+        {config.showIssues && <IssuesPanel data={issues.data} isLoading={issues.isLoading} isError={issues.isError} />}
+        {config.showCI && <CIPanel data={ci.data} isLoading={ci.isLoading} isError={ci.isError} />}
+        {config.showRepos && <ReposPanel data={repos.data} isLoading={repos.isLoading} isError={repos.isError} />}
       </div>
     </div>
   )
