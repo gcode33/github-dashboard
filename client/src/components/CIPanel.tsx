@@ -1,5 +1,5 @@
 import { formatDistanceToNow } from 'date-fns'
-import { CIStatus } from '../types'
+import type { CIStatus } from '../types'
 
 interface Props { data: CIStatus[] | undefined; isLoading: boolean; isError?: boolean }
 

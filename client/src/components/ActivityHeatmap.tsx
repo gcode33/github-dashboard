@@ -1,4 +1,4 @@
-import { ActivityData } from '../types'
+import type { ActivityData } from '../types'
 
 interface Props {
   data: ActivityData | undefined

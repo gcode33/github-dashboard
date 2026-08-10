@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { api } from './lib/api'
-import { User } from './types'
+import type { User } from './types'
 import DashboardLayout from './pages/DashboardLayout'
 import DashboardPage from './pages/Dashboard'
 import FocusPage from './pages/FocusPage'

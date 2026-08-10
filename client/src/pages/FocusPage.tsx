@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { formatDistanceToNow } from 'date-fns'
 import { api } from '../lib/api'
-import { FocusData } from '../types'
+import type { FocusData } from '../types'
 
 export default function FocusPage() {
   const { data, isLoading, isError } = useQuery<FocusData>({

@@ -1,5 +1,5 @@
 import { formatDistanceToNow } from 'date-fns'
-import { Repo } from '../types'
+import type { Repo } from '../types'
 
 interface Props { data: Repo[] | undefined; isLoading: boolean; isError?: boolean }
 

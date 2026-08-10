@@ -1,4 +1,4 @@
-import { LanguageStat } from '../types'
+import type { LanguageStat } from '../types'
 
 interface Props {
   languages: LanguageStat[]

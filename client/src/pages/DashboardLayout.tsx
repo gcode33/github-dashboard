@@ -1,7 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/api'
-import { User } from '../types'
+import type { User } from '../types'
 
 interface Props { user: User }
 

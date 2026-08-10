@@ -1,5 +1,5 @@
 import { formatDistanceToNow } from 'date-fns'
-import { PullRequest } from '../types'
+import type { PullRequest } from '../types'
 
 interface Props { data: { authored: PullRequest[]; reviewRequested: PullRequest[] } | undefined; isLoading: boolean; isError?: boolean }
 

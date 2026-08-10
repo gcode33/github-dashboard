@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../lib/api'
-import { PullRequest, CIStatus, Repo, LanguagesData, ActivityData } from '../types'
+import type { PullRequest, CIStatus, Repo, LanguagesData, ActivityData } from '../types'
 import StatRow from '../components/StatRow'
 import LanguageBar from '../components/LanguageBar'
 import ActivityHeatmap from '../components/ActivityHeatmap'
