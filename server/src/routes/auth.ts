@@ -12,7 +12,7 @@ router.get('/auth/github',
 router.get('/auth/github/callback',
   passport.authenticate('github', { failureRedirect: '/login' }),
   (req, res) => {
-    res.redirect(process.env.CLIENT_URL + '/dashboard');
+    res.redirect(process.env.CLIENT_URL + '/');
   }
 );
 
