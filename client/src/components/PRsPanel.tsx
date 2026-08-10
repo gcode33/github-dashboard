@@ -1,17 +1,7 @@
 import { formatDistanceToNow } from 'date-fns'
+import { PullRequest } from '../types'
 
-interface PullRequest {
-  id: number
-  title: string
-  html_url: string
-  repository_url: string
-  created_at: string
-  updated_at: string
-  labels: { name: string; color: string }[]
-  user: { login: string; avatar_url: string }
-}
-
-interface Props { data: { authored: PullRequest[]; reviewRequested: PullRequest[] } | undefined; isLoading: boolean }
+interface Props { data: { authored: PullRequest[]; reviewRequested: PullRequest[] } | undefined; isLoading: boolean; isError?: boolean }
 
 function PRCard({ pr }: { pr: PullRequest }) {
   const repo = pr.repository_url.split('/').slice(-2).join('/')
@@ -25,11 +15,12 @@ function PRCard({ pr }: { pr: PullRequest }) {
   )
 }
 
-export default function PRsPanel({ data, isLoading }: Props) {
+export default function PRsPanel({ data, isLoading, isError }: Props) {
   return (
     <div className="bg-gray-900 rounded-xl border border-gray-800 p-5">
       <h2 className="text-sm font-semibold text-gray-300 mb-4">Pull Requests</h2>
       {isLoading && <div className="text-gray-500 text-sm">Loading...</div>}
+      {isError && <div className="text-red-400 text-sm">Failed to load pull requests</div>}
       {data && (
         <div className="space-y-4">
           {data.authored.length > 0 && (

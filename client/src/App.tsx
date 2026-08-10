@@ -1,16 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { api } from './lib/api'
+import { User } from './types'
 import Dashboard from './pages/Dashboard'
 import Login from './pages/Login'
-
-interface User {
-  id: string
-  githubId: string
-  username: string
-  avatarUrl: string
-  createdAt: string
-}
 
 function App() {
   const { data: user, isLoading } = useQuery<User>({

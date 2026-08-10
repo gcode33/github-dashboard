@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/requireAuth';
+import { cache } from '../lib/cache';
 import {
   getOpenPRs,
   getAssignedIssues,
@@ -55,7 +56,6 @@ router.get('/api/repos', async (req, res) => {
 // Manual cache bust — hit this if you want fresh data immediately
 router.post('/api/refresh', (req, res) => {
   const user = req.user as any;
-  const { cache } = require('../lib/cache');
   cache.del(`prs:${user.id}`);
   cache.del(`issues:${user.id}`);
   cache.del(`ci:${user.id}`);
