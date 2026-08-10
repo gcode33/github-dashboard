@@ -26,18 +26,34 @@ export default function CIPanel({ data, isLoading, isError }: Props) {
       {data && (
         <div className="space-y-2">
           {data.map((item, i) => (
-            <div key={i} className="flex items-center justify-between p-3 rounded-lg border border-gray-800">
+            <a
+              key={i}
+              href={item.runUrl ?? item.repoUrl}
+              target="_blank"
+              rel="noreferrer"
+              className={`flex items-center justify-between p-3 rounded-lg border transition-colors ${
+                item.status === 'failure'
+                  ? 'border-red-900/50 bg-red-400/5 hover:border-red-800'
+                  : 'border-gray-800 hover:border-gray-600'
+              }`}
+            >
               <div className="flex items-center gap-2 min-w-0">
                 <div className={`w-2 h-2 rounded-full flex-shrink-0 ${statusDot[item.status] ?? 'bg-gray-600'}`} />
-                <span className="text-sm text-white truncate">{item.repo}</span>
+                <div className="min-w-0">
+                  <span className="text-sm text-white truncate block">{item.repo}</span>
+                  {(item.branch || item.updatedAt) && (
+                    <span className="text-xs text-gray-500">
+                      {item.branch && <span>{item.branch}</span>}
+                      {item.branch && item.updatedAt && <span className="mx-1">·</span>}
+                      {item.updatedAt && <span>{formatDistanceToNow(new Date(item.updatedAt))} ago</span>}
+                    </span>
+                  )}
+                </div>
               </div>
-              <div className="flex items-center gap-2 flex-shrink-0">
-                <span className={`text-xs ${statusColor[item.status] ?? 'text-gray-400'}`}>{item.status}</span>
-                {item.runUrl && (
-                  <a href={item.runUrl} target="_blank" rel="noreferrer" className="text-xs text-gray-600 hover:text-gray-400">↗</a>
-                )}
-              </div>
-            </div>
+              <span className={`text-xs flex-shrink-0 ml-3 ${statusColor[item.status] ?? 'text-gray-400'}`}>
+                {item.status}
+              </span>
+            </a>
           ))}
         </div>
       )}

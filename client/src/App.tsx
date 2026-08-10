@@ -2,7 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { api } from './lib/api'
 import { User } from './types'
-import Dashboard from './pages/Dashboard'
+import DashboardLayout from './pages/DashboardLayout'
+import DashboardPage from './pages/Dashboard'
+import FocusPage from './pages/FocusPage'
 import Login from './pages/Login'
 
 function App() {
@@ -22,9 +24,12 @@ function App() {
 
   return (
     <Routes>
-      <Route path="/login" element={user ? <Navigate to="/dashboard" /> : <Login />} />
-      <Route path="/dashboard" element={user ? <Dashboard user={user} /> : <Navigate to="/login" />} />
-      <Route path="*" element={<Navigate to={user ? "/dashboard" : "/login"} />} />
+      <Route path="/login" element={user ? <Navigate to="/" /> : <Login />} />
+      <Route element={user ? <DashboardLayout user={user} /> : <Navigate to="/login" />}>
+        <Route path="/" element={<DashboardPage />} />
+        <Route path="/focus" element={<FocusPage />} />
+      </Route>
+      <Route path="*" element={<Navigate to={user ? "/" : "/login"} />} />
     </Routes>
   )
 }
