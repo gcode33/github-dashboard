@@ -296,3 +296,102 @@ export async function getReviewAnalytics(userId: string, username: string) {
     return { reviewedThisMonth: reviewed.total_count, mergedThisMonth: closedPRs.total_count };
   }, 300);
 }
+
+export async function getInsights(userId: string, username: string) {
+  return cached(`insights:${userId}`, async () => {
+    const octokit = await getOctokit(userId);
+    const to = new Date();
+    const from = new Date();
+    from.setFullYear(from.getFullYear() - 1);
+
+    const query = `
+      query($username: String!, $from: DateTime!, $to: DateTime!) {
+        user(login: $username) {
+          contributionsCollection(from: $from, to: $to) {
+            totalCommitContributions
+            contributionCalendar {
+              totalContributions
+              weeks { contributionDays { date contributionCount weekday } }
+            }
+          }
+        }
+      }
+    `;
+
+    const result: any = await octokit.graphql(query, {
+      username,
+      from: from.toISOString(),
+      to: to.toISOString(),
+    });
+
+    const calendar = result.user.contributionsCollection.contributionCalendar;
+    const days = calendar.weeks.flatMap((w: any) => w.contributionDays);
+
+    // Day of week breakdown
+    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const byDay = Array(7).fill(0);
+    days.forEach((d: any) => { byDay[d.weekday] += d.contributionCount; });
+    const bestDay = dayNames[byDay.indexOf(Math.max(...byDay))];
+
+    // Current streak (consecutive days with commits, counting backwards from today)
+    let streak = 0;
+    const reversed = [...days].reverse();
+    for (const d of reversed) {
+      if (d.contributionCount > 0) streak++;
+      else break;
+    }
+
+    return {
+      totalCommits: result.user.contributionsCollection.totalCommitContributions,
+      bestDay,
+      currentStreak: streak,
+      byDay: dayNames.map((name, i) => ({ day: name, count: byDay[i] })),
+    };
+  }, 600);
+}
+
+export async function getTeamData(userId: string) {
+  return cached(`team:${userId}`, async () => {
+    const octokit = await getOctokit(userId);
+    const { data: orgs } = await octokit.rest.orgs.listForAuthenticatedUser({ per_page: 10 });
+    
+    const teamPRs: any[] = [];
+    for (const org of orgs) {
+      const { data: repos } = await octokit.rest.repos.listForOrg({ org: org.login, per_page: 20, sort: 'pushed' });
+      const prResults = await Promise.all(
+        repos.slice(0, 8).map(async (repo) => {
+          try {
+            const { data: prs } = await octokit.rest.pulls.list({ owner: org.login, repo: repo.name, state: 'open', per_page: 5, sort: 'updated' });
+            return prs.map(pr => ({
+              id: pr.id,
+              title: pr.title,
+              url: pr.html_url,
+              repo: repo.full_name,
+              author: pr.user?.login ?? 'unknown',
+              authorAvatar: pr.user?.avatar_url ?? '',
+              createdAt: pr.created_at,
+              updatedAt: pr.updated_at,
+              draft: pr.draft,
+            }));
+          } catch { return []; }
+        })
+      );
+      teamPRs.push(...prResults.flat());
+    }
+
+    // Group by author
+    const byAuthor: Record<string, any[]> = {};
+    teamPRs.forEach(pr => {
+      if (!byAuthor[pr.author]) byAuthor[pr.author] = [];
+      byAuthor[pr.author]!.push(pr);
+    });
+
+    return {
+      orgs: orgs.map(o => o.login),
+      totalPRs: teamPRs.length,
+      byAuthor: Object.entries(byAuthor)
+        .map(([author, prs]) => ({ author, count: prs.length, prs: prs.slice(0, 5) }))
+        .sort((a, b) => b.count - a.count),
+    };
+  }, 120);
+}

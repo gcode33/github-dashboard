@@ -13,7 +13,9 @@ import {
   getReviewQueue,
   getRateLimit,
   getReleases,
-  getReviewAnalytics
+  getReviewAnalytics,
+  getInsights,
+  getTeamData
 } from '../services/github';
 
 const router = Router();
@@ -141,6 +143,26 @@ router.get('/api/review-analytics', async (req, res) => {
   }
 });
 
+router.get('/api/insights', async (req, res) => {
+  try {
+    const user = req.user as any;
+    const data = await getInsights(user.id, user.username);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch insights' });
+  }
+});
+
+router.get('/api/team', async (req, res) => {
+  try {
+    const user = req.user as any;
+    const data = await getTeamData(user.id);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch team data' });
+  }
+});
+
 // Manual cache bust — hit this if you want fresh data immediately
 router.post('/api/refresh', (req, res) => {
   const user = req.user as any;
@@ -156,6 +178,8 @@ router.post('/api/refresh', (req, res) => {
   cache.del(`rate-limit:${user.id}`);
   cache.del(`releases:${user.id}`);
   cache.del(`review-analytics:${user.id}`);
+  cache.del(`insights:${user.id}`);
+  cache.del(`team:${user.id}`);
   res.json({ ok: true });
 });
 

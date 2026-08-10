@@ -114,6 +114,27 @@ export interface ReviewAnalytics {
   mergedThisMonth: number
 }
 
+export interface DayBreakdown { day: string; count: number }
+
+export interface InsightsData {
+  totalCommits: number
+  bestDay: string
+  currentStreak: number
+  byDay: DayBreakdown[]
+}
+
+export interface TeamMember {
+  author: string
+  count: number
+  prs: { id: number; title: string; url: string; repo: string; createdAt: string }[]
+}
+
+export interface TeamData {
+  orgs: string[]
+  totalPRs: number
+  byAuthor: TeamMember[]
+}
+
 export interface PinnedItem {
   type: 'pr' | 'issue' | 'repo'
   id: string
