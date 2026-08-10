@@ -1,12 +1,21 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { api } from '../lib/api'
 import type { User } from '../types'
 
 interface Props { user: User }
 
+function getGreeting(): string {
+  const hour = new Date().getHours()
+  if (hour < 12) return 'Good morning'
+  if (hour < 18) return 'Good afternoon'
+  return 'Good evening'
+}
+
 export default function DashboardLayout({ user }: Props) {
   const queryClient = useQueryClient()
+  const location = useLocation()
+  const isFocus = location.pathname === '/focus'
 
   async function handleRefresh() {
     await api.post('/api/refresh')
@@ -18,71 +27,144 @@ export default function DashboardLayout({ user }: Props) {
     window.location.href = '/login'
   }
 
-  const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${
-      isActive ? 'bg-gray-800 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-800/50'
-    }`
+  const today = new Date().toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  })
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white flex flex-col md:flex-row">
+    <div className="min-h-screen bg-bg-root text-text-primary flex flex-col md:flex-row">
       {/* Sidebar — desktop */}
-      <aside className="hidden md:flex flex-col w-60 bg-gray-900 border-r border-gray-800 p-4 flex-shrink-0">
-        <div className="flex items-center gap-3 px-3 py-2 mb-6">
-          <img src={user.avatarUrl} alt={user.username} className="w-8 h-8 rounded-full" />
-          <span className="font-medium text-sm truncate">{user.username}</span>
+      <aside className="hidden md:flex flex-col w-64 bg-bg-card border-r border-border-default flex-shrink-0">
+        {/* User block */}
+        <div className="px-4 pt-5 pb-4">
+          <div className="flex items-center gap-3">
+            <img
+              src={user.avatarUrl}
+              alt={user.username}
+              className="w-10 h-10 rounded-full ring-2 ring-border-default"
+            />
+            <div className="min-w-0">
+              <div className="text-sm font-semibold text-text-primary truncate">
+                {user.username}
+              </div>
+              <div className="text-xs text-text-tertiary">Personal dashboard</div>
+            </div>
+          </div>
         </div>
 
-        <nav className="flex flex-col gap-1 flex-1">
-          <NavLink to="/" end className={linkClass}>
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1" />
+        {/* Divider */}
+        <div className="mx-4 border-t border-border-default" />
+
+        {/* Navigation */}
+        <nav className="flex-1 px-3 py-3 space-y-0.5">
+          <NavLink
+            to="/"
+            end
+            className={({ isActive }) =>
+              `flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors duration-150 border-l-[3px] ${
+                isActive
+                  ? 'bg-bg-card-hover text-text-primary border-accent'
+                  : 'text-text-secondary hover:text-text-primary hover:bg-bg-card-hover border-transparent'
+              }`
+            }
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1" />
             </svg>
             Dashboard
           </NavLink>
-          <NavLink to="/focus" className={linkClass}>
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+
+          <NavLink
+            to="/focus"
+            className={({ isActive }) =>
+              `flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors duration-150 border-l-[3px] ${
+                isActive
+                  ? 'bg-bg-card-hover text-text-primary border-accent'
+                  : 'text-text-secondary hover:text-text-primary hover:bg-bg-card-hover border-transparent'
+              }`
+            }
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
             </svg>
             Focus
           </NavLink>
         </nav>
 
-        <div className="border-t border-gray-800 pt-3 mt-3 space-y-1">
-          <button onClick={handleRefresh} className="w-full text-left px-3 py-2 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-gray-800/50 transition-colors">
+        {/* Bottom actions */}
+        <div className="px-3 py-3 space-y-0.5 border-t border-border-default mx-4">
+          <button
+            onClick={handleRefresh}
+            className="flex items-center gap-3 w-full px-3 py-2 rounded-lg text-sm text-text-secondary hover:text-text-primary hover:bg-bg-card-hover transition-colors duration-150"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
             Refresh
           </button>
-          <button onClick={handleLogout} className="w-full text-left px-3 py-2 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-gray-800/50 transition-colors">
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-3 w-full px-3 py-2 rounded-lg text-sm text-text-tertiary hover:text-text-secondary hover:bg-bg-card-hover transition-colors duration-150"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
             Logout
           </button>
         </div>
       </aside>
 
       {/* Bottom nav — mobile */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-gray-900 border-t border-gray-800 flex items-center justify-around py-2 z-50">
-        <NavLink to="/" end className={linkClass}>
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-bg-card border-t border-border-default flex items-center justify-around py-2 z-50">
+        <NavLink
+          to="/"
+          end
+          className={({ isActive }) =>
+            `p-2 rounded-lg transition-colors duration-150 ${
+              isActive ? 'text-accent' : 'text-text-secondary'
+            }`
+          }
+        >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1" />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1" />
           </svg>
         </NavLink>
-        <NavLink to="/focus" className={linkClass}>
+        <NavLink
+          to="/focus"
+          className={({ isActive }) =>
+            `p-2 rounded-lg transition-colors duration-150 ${
+              isActive ? 'text-accent' : 'text-text-secondary'
+            }`
+          }
+        >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
           </svg>
         </NavLink>
-        <button onClick={handleRefresh} className="text-gray-400 hover:text-white p-2">
+        <button onClick={handleRefresh} className="text-text-secondary hover:text-text-primary p-2 transition-colors duration-150">
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
         </button>
-        <button onClick={handleLogout} className="text-gray-400 hover:text-white p-2">
-          <img src={user.avatarUrl} alt={user.username} className="w-6 h-6 rounded-full" />
+        <button onClick={handleLogout} className="p-2">
+          <img src={user.avatarUrl} alt={user.username} className="w-6 h-6 rounded-full ring-1 ring-border-default" />
         </button>
       </nav>
 
-      {/* Content */}
+      {/* Content area */}
       <main className="flex-1 p-4 md:p-6 pb-20 md:pb-6 overflow-auto">
+        {/* Welcome header */}
+        <div className="max-w-7xl mx-auto mb-6">
+          <h1 className="text-xl font-semibold text-text-primary">
+            {getGreeting()}, {user.username}
+          </h1>
+          <p className="text-sm text-text-secondary mt-0.5">{today}</p>
+        </div>
+
         <Outlet />
       </main>
     </div>
