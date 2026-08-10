@@ -1,58 +1,100 @@
 import { formatDistanceToNow } from 'date-fns'
 import type { PullRequest } from '../types'
+import { SkeletonRow } from './Skeleton'
 
 interface Props { data: { authored: PullRequest[]; reviewRequested: PullRequest[] } | undefined; isLoading: boolean; isError?: boolean }
 
-const stalenessDot: Record<string, string> = {
-  fresh: 'bg-green-400',
-  aging: 'bg-yellow-400',
-  stale: 'bg-red-400',
+const stalenessConfig: Record<string, { dot: string; label: string }> = {
+  fresh: { dot: 'bg-success', label: 'Fresh' },
+  aging: { dot: 'bg-warning', label: 'Aging' },
+  stale: { dot: 'bg-danger', label: 'Stale' },
 }
 
 function PRCard({ pr }: { pr: PullRequest }) {
   const repo = pr.repository_url.split('/').slice(-2).join('/')
-  const dot = pr.staleness ? stalenessDot[pr.staleness] ?? 'bg-gray-600' : 'bg-gray-600'
+  const staleness = pr.staleness ?? 'stale'
+  const config = stalenessConfig[staleness] ?? stalenessConfig.stale
 
   return (
-    <a href={pr.html_url} target="_blank" rel="noreferrer"
-      className="block p-3 rounded-lg border border-gray-800 hover:border-gray-600 transition-colors">
-      <div className="flex items-center gap-2 mb-1">
-        <div className={`w-2 h-2 rounded-full flex-shrink-0 ${dot}`} title={pr.staleness ?? 'unknown'} />
-        <div className="text-xs text-gray-500">{repo}</div>
+    <a
+      href={pr.html_url}
+      target="_blank"
+      rel="noreferrer"
+      className="flex items-start gap-3 p-3 rounded-lg border border-border-default hover:border-border-default/80 hover:bg-bg-card-hover transition-colors duration-150 group"
+    >
+      <div className={`w-3 h-3 rounded-full flex-shrink-0 mt-0.5 ${config.dot}`} title={config.label} />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2 mb-0.5">
+          <span className="text-xs text-text-tertiary px-1.5 py-0.5 rounded bg-bg-card-hover border border-border-default font-mono">
+            {repo}
+          </span>
+        </div>
+        <div className="text-sm font-medium text-text-primary leading-snug group-hover:text-info transition-colors">
+          {pr.title}
+        </div>
+        <div className="text-xs text-text-tertiary mt-1">
+          {formatDistanceToNow(new Date(pr.updated_at))} ago
+        </div>
       </div>
-      <div className="text-sm font-medium text-white leading-snug">{pr.title}</div>
-      <div className="text-xs text-gray-500 mt-1">{formatDistanceToNow(new Date(pr.updated_at))} ago</div>
     </a>
   )
 }
 
 export default function PRsPanel({ data, isLoading, isError }: Props) {
+  const totalPRs = data ? data.authored.length + data.reviewRequested.length : 0
+
   return (
-    <div className="bg-gray-900 rounded-xl border border-gray-800 p-5">
-      <h2 className="text-sm font-semibold text-gray-300 mb-4">
-        Pull Requests
-        <span className="ml-2 font-normal text-gray-500">
-          {!data ? '...' : `${data.authored.length} authored, ${data.reviewRequested.length} review`}
-        </span>
-      </h2>
-      {isLoading && <div className="text-gray-500 text-sm">Loading...</div>}
-      {isError && <div className="text-red-400 text-sm">Failed to load pull requests</div>}
-      {data && (
+    <div className="bg-bg-card border border-border-default rounded-xl p-5 border-l-4 border-l-info">
+      <div className="flex items-baseline justify-between mb-4">
+        <h2 className="text-sm font-semibold text-text-primary">Pull Requests</h2>
+        <span className="text-xs text-text-tertiary">{isLoading ? '...' : `${totalPRs} open`}</span>
+      </div>
+
+      {isLoading && (
+        <div className="space-y-2">
+          {Array.from({ length: 3 }).map((_, i) => <SkeletonRow key={i} />)}
+        </div>
+      )}
+
+      {isError && <div className="text-danger text-sm">Failed to load pull requests</div>}
+
+      {!isLoading && !isError && data && totalPRs === 0 && (
+        <div className="text-text-secondary text-sm py-4 text-center">
+          <div className="text-2xl mb-1">&#128076;</div>
+          No open pull requests
+        </div>
+      )}
+
+      {!isLoading && !isError && data && totalPRs > 0 && (
         <div className="space-y-4">
           {data.authored.length > 0 && (
             <div>
-              <div className="text-xs text-gray-500 mb-2 uppercase tracking-wide">Opened by you</div>
-              <div className="space-y-2">{data.authored.map(pr => <PRCard key={pr.id} pr={pr} />)}</div>
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-xs text-text-secondary uppercase tracking-wide font-medium">Opened by you</span>
+                <span className="text-xs text-text-tertiary px-1.5 py-0.5 rounded-full bg-bg-card-hover">{data.authored.length}</span>
+              </div>
+              <div className="space-y-1.5">
+                {data.authored.slice(0, 5).map(pr => <PRCard key={pr.id} pr={pr} />)}
+                {data.authored.length > 5 && (
+                  <div className="text-xs text-text-tertiary text-center py-1">+{data.authored.length - 5} more</div>
+                )}
+              </div>
             </div>
           )}
+
           {data.reviewRequested.length > 0 && (
             <div>
-              <div className="text-xs text-gray-500 mb-2 uppercase tracking-wide">Review requested</div>
-              <div className="space-y-2">{data.reviewRequested.map(pr => <PRCard key={pr.id} pr={pr} />)}</div>
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-xs text-text-secondary uppercase tracking-wide font-medium">Review requested</span>
+                <span className="text-xs text-text-tertiary px-1.5 py-0.5 rounded-full bg-bg-card-hover">{data.reviewRequested.length}</span>
+              </div>
+              <div className="space-y-1.5">
+                {data.reviewRequested.slice(0, 5).map(pr => <PRCard key={pr.id} pr={pr} />)}
+                {data.reviewRequested.length > 5 && (
+                  <div className="text-xs text-text-tertiary text-center py-1">+{data.reviewRequested.length - 5} more</div>
+                )}
+              </div>
             </div>
-          )}
-          {data.authored.length === 0 && data.reviewRequested.length === 0 && (
-            <div className="text-gray-500 text-sm">No open pull requests</div>
           )}
         </div>
       )}

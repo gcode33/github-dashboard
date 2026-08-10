@@ -8,7 +8,12 @@ import {
   getRepoStats,
   getFocusData,
   getLanguages,
-  getActivity
+  getActivity,
+  getNotifications,
+  getReviewQueue,
+  getRateLimit,
+  getReleases,
+  getReviewAnalytics
 } from '../services/github';
 
 const router = Router();
@@ -86,6 +91,56 @@ router.get('/api/activity', async (req, res) => {
   }
 });
 
+router.get('/api/notifications', async (req, res) => {
+  try {
+    const user = req.user as any;
+    const data = await getNotifications(user.id);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch notifications' });
+  }
+});
+
+router.get('/api/review-queue', async (req, res) => {
+  try {
+    const user = req.user as any;
+    const data = await getReviewQueue(user.id, user.username);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch review queue' });
+  }
+});
+
+router.get('/api/rate-limit', async (req, res) => {
+  try {
+    const user = req.user as any;
+    const data = await getRateLimit(user.id);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch rate limit' });
+  }
+});
+
+router.get('/api/releases', async (req, res) => {
+  try {
+    const user = req.user as any;
+    const data = await getReleases(user.id);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch releases' });
+  }
+});
+
+router.get('/api/review-analytics', async (req, res) => {
+  try {
+    const user = req.user as any;
+    const data = await getReviewAnalytics(user.id, user.username);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch review analytics' });
+  }
+});
+
 // Manual cache bust — hit this if you want fresh data immediately
 router.post('/api/refresh', (req, res) => {
   const user = req.user as any;
@@ -96,6 +151,11 @@ router.post('/api/refresh', (req, res) => {
   cache.del(`focus:${user.id}`);
   cache.del(`languages:${user.id}`);
   cache.del(`activity:${user.id}`);
+  cache.del(`notifications:${user.id}`);
+  cache.del(`review-queue:${user.id}`);
+  cache.del(`rate-limit:${user.id}`);
+  cache.del(`releases:${user.id}`);
+  cache.del(`review-analytics:${user.id}`);
   res.json({ ok: true });
 });
 

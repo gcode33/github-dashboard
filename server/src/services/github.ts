@@ -25,15 +25,20 @@ async function fetchCIStatuses(userId: string) {
         const { data: runs } = await octokit.rest.actions.listWorkflowRunsForRepo({
           owner: repo.owner.login,
           repo: repo.name,
-          per_page: 1
+          per_page: 5
         });
+        const recentRuns = runs.workflow_runs.slice(0, 5).map(r => ({
+          conclusion: r.conclusion ?? 'pending',
+          id: r.id,
+        }));
         return {
           repo: repo.full_name,
           repoUrl: repo.html_url,
           status: runs.workflow_runs[0]?.conclusion ?? 'no runs',
           runUrl: runs.workflow_runs[0]?.html_url ?? null,
           branch: runs.workflow_runs[0]?.head_branch ?? null,
-          updatedAt: runs.workflow_runs[0]?.updated_at ?? null
+          updatedAt: runs.workflow_runs[0]?.updated_at ?? null,
+          recentRuns,
         };
       } catch {
         return null;
@@ -211,4 +216,83 @@ export async function getActivity(userId: string, username: string) {
 
     return result.user.contributionsCollection.contributionCalendar;
   }, 600); // 10-minute TTL — contribution data changes slowly
+}
+
+export async function getNotifications(userId: string) {
+  return cached(`notifications:${userId}`, async () => {
+    const octokit = await getOctokit(userId);
+    const { data } = await octokit.rest.activity.listNotificationsForAuthenticatedUser({
+      all: false,
+      per_page: 20,
+    });
+    return data.map(n => ({
+      id: n.id,
+      subject: n.subject,
+      reason: n.reason,
+      repository: n.repository?.full_name ?? null,
+      updatedAt: n.updated_at,
+      unread: n.unread,
+      url: n.subject.url?.replace('api.github.com/repos', 'github.com').replace('/pulls/', '/pull/').replace('/issues/', '/issues/') ?? null,
+    }));
+  }, 60); // 1-minute TTL — notifications change frequently
+}
+
+export async function getReviewQueue(userId: string, username: string) {
+  return cached(`review-queue:${userId}`, async () => {
+    const octokit = await getOctokit(userId);
+    const { data } = await octokit.rest.search.issuesAndPullRequests({
+      q: `is:pr is:open review-requested:${username}`,
+      per_page: 20,
+      sort: 'created',
+      order: 'asc',
+    });
+    return data.items.map((item: any) => ({
+      ...item,
+      staleness: staleness(item.updated_at),
+      waitingDays: Math.floor((Date.now() - new Date(item.created_at).getTime()) / (1000 * 60 * 60 * 24)),
+    }));
+  });
+}
+
+export async function getRateLimit(userId: string) {
+  return cached(`rate-limit:${userId}`, async () => {
+    const octokit = await getOctokit(userId);
+    const { data } = await octokit.rest.rateLimit.get();
+    return {
+      remaining: data.rate.remaining,
+      limit: data.rate.limit,
+      reset: data.rate.reset,
+    };
+  }, 30);
+}
+
+export async function getReleases(userId: string) {
+  return cached(`releases:${userId}`, async () => {
+    const repos = await getRepoStats(userId);
+    const octokit = await getOctokit(userId);
+    const releases = await Promise.all(
+      repos.slice(0, 10).map(async (repo) => {
+        try {
+          const [owner, name] = repo.name.split('/');
+          const { data } = await octokit.rest.repos.listReleases({ owner: owner!, repo: name!, per_page: 1 });
+          if (data.length === 0) return null;
+          const r = data[0]!;
+          return { repo: repo.name, repoUrl: repo.url, tag: r.tag_name, name: r.name ?? r.tag_name, publishedAt: r.published_at, url: r.html_url };
+        } catch { return null; }
+      })
+    );
+    return releases.filter(Boolean).sort((a: any, b: any) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()).slice(0, 10);
+  });
+}
+
+export async function getReviewAnalytics(userId: string, username: string) {
+  return cached(`review-analytics:${userId}`, async () => {
+    const octokit = await getOctokit(userId);
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    const dateStr = thirtyDaysAgo.toISOString().split('T')[0];
+    const { data: reviewed } = await octokit.rest.search.issuesAndPullRequests({ q: `is:pr reviewed-by:${username} updated:>=${dateStr}`, per_page: 1 });
+    const { data: closedPRs } = await octokit.rest.search.issuesAndPullRequests({ q: `is:pr is:merged author:${username} closed:>=${dateStr}`, per_page: 1 });
+    return { reviewedThisMonth: reviewed.total_count, mergedThisMonth: closedPRs.total_count };
+  }, 300);
 }
